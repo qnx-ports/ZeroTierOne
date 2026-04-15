@@ -3,7 +3,7 @@
 
 INCLUDES=-isystem ext -Iext/prometheus-cpp-lite-1.0/core/include -Iext/prometheus-cpp-lite-1.0/simpleapi/include -Iext/opentelemetry-cpp-api-only/include
 DEFS=
-LDLIBS=-lsocket
+LIBS=-lsocket
 
 include objects.mk
 
@@ -46,7 +46,7 @@ ifeq ($(ZT_DEBUG),1)
 	LDFLAGS=
 	STRIP=echo
 	ZT_TRACE=1
-node/Salsa20.o node/SHA512.o node/AES.o node/Poly1305.o: CFLAGS=-Wall -O2 -g -pthread $(INCLUDES) $(DEFS)
+node/Salsa20.o node/SHA512.o node/C25519.o node/AES.o node/Poly1305.o: CFLAGS=-Wall -O2 -g -pthread $(INCLUDES) $(DEFS)
 else
 	CFLAGS?=-O3 -fstack-protector
 	CFLAGS+=-Wall -Wno-deprecated -fvisibility=hidden -fstack-protector -pthread $(INCLUDES) -DNDEBUG $(DEFS)
@@ -82,7 +82,7 @@ CXXFLAGS+=$(CFLAGS) -std=c++17
 all: one
 
 one: $(CORE_OBJS) $(ONE_OBJS) one.o
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o zerotier-one $(CORE_OBJS) $(ONE_OBJS) one.o $(LDLIBS)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o zerotier-one $(CORE_OBJS) $(ONE_OBJS) one.o $(LIBS)
 	$(STRIP) zerotier-one
 	ln -sf zerotier-one zerotier-idtool
 	ln -sf zerotier-one zerotier-cli
@@ -90,6 +90,7 @@ one: $(CORE_OBJS) $(ONE_OBJS) one.o
 zerotier-one: one
 zerotier-idtool: one
 zerotier-cli: one
+zerotier-selftest: selftest
 
 libzerotiercore.a: $(CORE_OBJS)
 	ar rcs libzerotiercore.a $(CORE_OBJS)
@@ -98,17 +99,17 @@ libzerotiercore.a: $(CORE_OBJS)
 core: libzerotiercore.a
 
 selftest: $(CORE_OBJS) $(ONE_OBJS) selftest.o
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o zerotier-selftest selftest.o $(CORE_OBJS) $(ONE_OBJS) $(LDLIBS)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o zerotier-selftest selftest.o $(CORE_OBJS) $(ONE_OBJS) $(LIBS)
 	$(STRIP) zerotier-selftest
 
 clean:
-	rm -rf *.a *.o node/*.o osdep/*.o service/*.o \
+	rm -rf *.a *.o node/*.o nonfree/controller/*.o osdep/*.o service/*.o \
 		ext/http-parser/*.o ext/miniupnpc/*.o ext/libnatpmp/*.o \
 		zerotier-one zerotier-idtool zerotier-selftest zerotier-cli \
 		$(ONE_OBJS) $(CORE_OBJS)
 
 debug: FORCE
-	$(MAKE) ZT_DEBUG=1
+	$(MAKE) -j ZT_DEBUG=1
 
 install: one
 	cp zerotier-one /usr/bin/zerotier-one
