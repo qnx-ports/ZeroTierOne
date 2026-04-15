@@ -14,7 +14,6 @@
 #include "EthernetTap.hpp"
 
 #include <atomic>
-#include <stdexcept>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string>
