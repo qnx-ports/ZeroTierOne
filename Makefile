@@ -27,6 +27,13 @@ ifeq ($(OSTYPE),NetBSD)
 	include make-netbsd.mk
 endif
 
+ifeq ($(OSTYPE),QNX)
+	CC=clang
+	CXX=clang++
+	ZT_BUILD_PLATFORM=11
+	include make-qnx.mk
+endif
+
 drone:
 	@echo "rendering .drone.yaml from .drone.jsonnet"
 	drone jsonnet --format --stream
