@@ -172,6 +172,23 @@
 #define ZT_EOL_S			"\n"
 #endif
 
+#if defined(__QNXNTO__)
+#ifndef __UNIX_LIKE__
+#define __UNIX_LIKE__
+#endif
+// Bridge GCC-style byte order macros to BSD-style names used throughout this codebase.
+// QNX does not have <endian.h>; it defines __BYTE_ORDER__ instead.
+#ifndef __BYTE_ORDER
+#define __BIG_ENDIAN    4321
+#define __LITTLE_ENDIAN 1234
+#if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
+#define __BYTE_ORDER __BIG_ENDIAN
+#else
+#define __BYTE_ORDER __LITTLE_ENDIAN
+#endif
+#endif
+#endif
+
 #ifndef __BYTE_ORDER
 #include <endian.h>
 #endif
