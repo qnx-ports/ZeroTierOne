@@ -9,7 +9,6 @@
 #include "QNXEthernetTap.hpp"
 
 #include "../node/Constants.hpp"
-#include "../node/Mutex.hpp"
 #include "../node/Utils.hpp"
 #include "OSUtils.hpp"
 
@@ -18,14 +17,11 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <ifaddrs.h>
-#include <map>
 #include <net/if.h>
 #include <net/if_arp.h>
 #include <net/if_dl.h>
 #include <net/if_tun.h>
 #include <netinet/in.h>
-#include <set>
-#include <signal.h>
 #include <stdexcept>
 #include <stdint.h>
 #include <stdio.h>
@@ -41,7 +37,6 @@
 #include <sys/uio.h>
 #include <sys/wait.h>
 #include <unistd.h>
-#include <utility>
 
 #define ZT_TAP_BUF_SIZE (1024 * 16)
 
@@ -127,6 +122,16 @@ QNXEthernetTap::QNXEthernetTap(
 
 	// Create shutdown signal pipe
 	if (::pipe(_shutdownSignalPipe) != 0) {
+		// Clean up the kernel interface that was already brought up
+		long cpid2 = (long)vfork();
+		if (cpid2 == 0) {
+			::execl("/usr/bin/ifconfig", "/usr/bin/ifconfig", _dev.c_str(), "destroy", (const char*)0);
+			::_exit(-1);
+		}
+		else if (cpid2 > 0) {
+			int ec = -1;
+			::waitpid(cpid2, &ec, 0);
+		}
 		::close(_fd);
 		throw std::runtime_error("QNXEthernetTap: pipe() failed");
 	}
