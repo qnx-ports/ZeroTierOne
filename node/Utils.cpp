@@ -101,6 +101,14 @@ Utils::ARMCapabilities::ARMCapabilities() noexcept
 	this->sha1 = true;
 	this->sha2 = true;
 
+#elif defined(__QNXNTO__)
+
+	this->aes = true;
+	this->crc32 = true;
+	this->pmull = true;
+	this->sha1 = true;
+	this->sha2 = true;
+
 #else
 
 #ifdef HWCAP2_AES
@@ -274,19 +282,28 @@ void Utils::getSecureRandom(void* buf, unsigned int bytes)
 
 	for (unsigned int i = 0; i < bytes; ++i) {
 		if (randomPtr >= sizeof(randomBuf)) {
+			// Read with short-read retry loop: some platforms (e.g. QNX) return fewer
+			// bytes than requested from /dev/urandom even though more are available.
 			for (;;) {
-				if ((int)::read(devURandomFd, randomBuf, sizeof(randomBuf)) != (int)sizeof(randomBuf)) {
-					::close(devURandomFd);
-					devURandomFd = ::open("/dev/urandom", O_RDONLY);
-					if (devURandomFd < 0) {
-						fprintf(stderr, "FATAL ERROR: Utils::getSecureRandom() unable to open /dev/urandom\n");
-						exit(1);
-						return;
+				size_t got = 0;
+				while (got < sizeof(randomBuf)) {
+					int n = (int)::read(devURandomFd, randomBuf + got, sizeof(randomBuf) - got);
+					if (n > 0) {
+						got += (size_t)n;
+					}
+					else {
+						// read error — close and reopen, then restart accumulation
+						::close(devURandomFd);
+						devURandomFd = ::open("/dev/urandom", O_RDONLY);
+						if (devURandomFd < 0) {
+							fprintf(stderr, "FATAL ERROR: Utils::getSecureRandom() unable to open /dev/urandom\n");
+							exit(1);
+							return;
+						}
+						got = 0;
 					}
 				}
-				else {
-					break;
-				}
+				break;
 			}
 			randomPtr = 0;
 			s20.crypt12(randomBuf, randomBuf, sizeof(randomBuf));
