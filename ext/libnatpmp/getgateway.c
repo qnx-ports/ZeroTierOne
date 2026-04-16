@@ -49,7 +49,7 @@ POSSIBILITY OF SUCH DAMAGE.
 #undef USE_SYSCTL_NET_ROUTE
 #endif
 
-#if defined(BSD) || defined(__FreeBSD_kernel__)
+#if defined(BSD) || defined(__FreeBSD_kernel__) || defined(__QNXNTO__)
 #undef USE_PROC_NET_ROUTE
 #define USE_SOCKET_ROUTE
 #undef USE_SYSCTL_NET_ROUTE
