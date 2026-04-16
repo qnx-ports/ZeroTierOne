@@ -49,6 +49,10 @@
 #include "BSDEthernetTap.hpp"
 #endif	 // __OpenBSD__
 
+#ifdef __QNXNTO__
+#include "QNXEthernetTap.hpp"
+#endif	 // __QNXNTO__
+
 #endif
 
 namespace ZeroTier {
@@ -134,6 +138,11 @@ std::shared_ptr<EthernetTap> EthernetTap::newInstance(
 #ifdef __OpenBSD__
 	return std::shared_ptr<EthernetTap>(new BSDEthernetTap(homePath, concurrency, pinning, mac, mtu, metric, nwid, friendlyName, handler, arg));
 #endif	 // __OpenBSD__
+
+#ifdef __QNXNTO__
+	return std::shared_ptr<EthernetTap>(new QNXEthernetTap(
+		homePath, concurrency, pinning, mac, mtu, metric, nwid, friendlyName, handler, arg));
+#endif	 // __QNXNTO__
 
 #endif	 // ZT_SDK?
 

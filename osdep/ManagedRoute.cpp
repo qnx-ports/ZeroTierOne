@@ -96,7 +96,7 @@ struct _RTE {
 	bool isDefault;
 };
 
-#ifdef __BSD__	 // ------------------------------------------------------------
+#if defined(__BSD__) || defined(__QNXNTO__)	 // --------------------------------
 #define ZT_ROUTING_SUPPORT_FOUND 1
 
 #ifndef ZT_SDK
@@ -466,7 +466,7 @@ bool ManagedRoute::sync()
 	else
 		leftt = _target;
 
-#ifdef __BSD__	 // ------------------------------------------------------------
+#if defined(__BSD__) || defined(__QNXNTO__)	 // --------------------------------
 
 	if (_device[0]) {
 		bool haveDevice = false;
@@ -562,7 +562,7 @@ bool ManagedRoute::sync()
 		}
 	}
 
-#endif	 // __BSD__ ------------------------------------------------------------
+#endif	 // __BSD__ / __QNXNTO__ -----------------------------------------------
 
 #ifdef __LINUX__   // ----------------------------------------------------------
 
@@ -609,11 +609,11 @@ void ManagedRoute::remove()
 		return;
 #endif
 
-#ifdef __BSD__
-#endif	 // __BSD__ ------------------------------------------------------------
+#if defined(__BSD__) || defined(__QNXNTO__)
+#endif	 // __BSD__ / __QNXNTO__
 
 	for (std::map<InetAddress, bool>::iterator r(_applied.begin()); r != _applied.end(); ++r) {
-#ifdef __BSD__	 // ------------------------------------------------------------
+#if defined(__BSD__) || defined(__QNXNTO__)	 // --------------------------------
 		if (_target && _target.netmaskBits() == 0) {
 			_routeCmd("delete", _target, _via, (const char*)0, (const char*)0);
 			if (_systemVia && _systemDevice[0]) {
@@ -626,7 +626,7 @@ void ManagedRoute::remove()
 			_routeCmd("delete", _target, _via, (const char*)0, _via ? (const char*)0 : _device);
 		}
 		break;
-#endif	 // __BSD__ ------------------------------------------------------------
+#endif	 // __BSD__ / __QNXNTO__ -----------------------------------------------
 
 #ifdef __LINUX__   // ----------------------------------------------------------
 				   //_routeCmd("del",r->first,_via,(_via) ? (const char *)0 : _device);

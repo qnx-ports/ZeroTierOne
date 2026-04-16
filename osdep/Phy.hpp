@@ -51,6 +51,11 @@
 #define IPV6_DONTFRAG 62
 #endif
 #endif
+#if defined(__QNXNTO__)
+#ifndef IPV6_DONTFRAG
+#define IPV6_DONTFRAG 62
+#endif
+#endif
 
 #define ZT_PHY_SOCKFD_TYPE			 int
 #define ZT_PHY_SOCKFD_NULL			 (-1)
