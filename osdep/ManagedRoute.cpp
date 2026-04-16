@@ -33,7 +33,7 @@
 #include <net/route.h>
 #endif
 #include <net/if.h>
-#ifdef __BSD__
+#if defined(__BSD__) || defined(__QNXNTO__)
 #include <net/if_dl.h>
 #include <sys/sysctl.h>
 #endif
@@ -50,7 +50,11 @@
 #include "LinuxNetLink.hpp"
 #endif
 
+#ifdef __QNXNTO__
+#define ZT_BSD_ROUTE_CMD "/usr/bin/route"
+#else
 #define ZT_BSD_ROUTE_CMD "/sbin/route"
+#endif
 
 namespace ZeroTier {
 
