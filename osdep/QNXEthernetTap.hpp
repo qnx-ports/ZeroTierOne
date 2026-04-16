@@ -62,7 +62,6 @@ class QNXEthernetTap : public EthernetTap {
 	int _fd;
 	int _shutdownSignalPipe[2];
 	std::atomic_bool _enabled;
-	std::atomic_bool _run;
 	mutable std::vector<InetAddress> _ifaddrs;
 	mutable uint64_t _lastIfAddrsUpdate;
 	std::vector<std::thread> _rxThreads;

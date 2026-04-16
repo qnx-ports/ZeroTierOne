@@ -18,8 +18,6 @@
 #include <fcntl.h>
 #include <ifaddrs.h>
 #include <net/if.h>
-#include <net/if_arp.h>
-#include <net/if_dl.h>
 #include <net/if_tun.h>
 #include <netinet/in.h>
 #include <stdexcept>
@@ -29,18 +27,13 @@
 #include <string.h>
 #include <string>
 #include <sys/ioctl.h>
-#include <sys/param.h>
 #include <sys/select.h>
 #include <sys/socket.h>
-#include <sys/stat.h>
 #include <sys/types.h>
-#include <sys/uio.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 #define ZT_TAP_BUF_SIZE (1024 * 16)
-
-static const ZeroTier::MulticastGroup _blindWildcardMulticastGroup(ZeroTier::MAC(0xff), 0);
 
 namespace ZeroTier {
 
@@ -63,7 +56,6 @@ QNXEthernetTap::QNXEthernetTap(
 	, _mtu(mtu)
 	, _fd(0)
 	, _enabled(true)
-	, _run(true)
 	, _lastIfAddrsUpdate(0)
 {
 	char ethaddr[64], mtustr[32], metstr[32];
@@ -190,14 +182,17 @@ QNXEthernetTap::QNXEthernetTap(
 
 QNXEthernetTap::~QNXEthernetTap()
 {
-	// Wake RX threads via shutdown pipe, then wait for them
-	::write(_shutdownSignalPipe[1], "\0", 1);
+	// Write one byte per RX thread so every thread wakes from select()
+	for (size_t i = 0; i < _rxThreads.size(); ++i)
+		::write(_shutdownSignalPipe[1], "\0", 1);
+
+	// Join all threads before closing fds — avoids EBADF inside select()
+	for (std::thread& t : _rxThreads)
+		t.join();
+
 	::close(_fd);
 	::close(_shutdownSignalPipe[0]);
 	::close(_shutdownSignalPipe[1]);
-
-	for (std::thread& t : _rxThreads)
-		t.join();
 
 	// Destroy the tap interface
 	long cpid = (long)vfork();
@@ -226,14 +221,16 @@ bool QNXEthernetTap::enabled() const
 
 static bool ___removeIp(const std::string& dev, const InetAddress& ip)
 {
+	char ipbuf[64];
+	const char* inet = ip.isV4() ? "inet" : "inet6";
+	ip.toIpString(ipbuf);
 	long cpid = (long)vfork();
 	if (cpid == 0) {
-		char ipbuf[64];
 #ifdef ZT_TRACE
-		fprintf(stderr, "DEBUG: ifconfig %s inet %s -alias" ZT_EOL_S, dev.c_str(), ip.toIpString(ipbuf));
+		fprintf(stderr, "DEBUG: ifconfig %s %s %s -alias" ZT_EOL_S, dev.c_str(), inet, ipbuf);
 #endif
-		execl("/usr/bin/ifconfig", "/usr/bin/ifconfig", dev.c_str(), "inet",
-			ip.toIpString(ipbuf), "-alias", (const char*)0);
+		execl("/usr/bin/ifconfig", "/usr/bin/ifconfig", dev.c_str(), inet,
+			ipbuf, "-alias", (const char*)0);
 		_exit(-1);
 	}
 	else if (cpid > 0) {
@@ -391,10 +388,10 @@ void QNXEthernetTap::setMtu(unsigned int mtu)
 {
 	if (mtu != _mtu) {
 		_mtu = mtu;
+		char tmp[64];
+		OSUtils::ztsnprintf(tmp, sizeof(tmp), "%u", mtu);
 		long cpid = (long)vfork();
 		if (cpid == 0) {
-			char tmp[64];
-			OSUtils::ztsnprintf(tmp, sizeof(tmp), "%u", mtu);
 #ifdef ZT_TRACE
 			fprintf(stderr, "DEBUG: ifconfig %s mtu %s" ZT_EOL_S, _dev.c_str(), tmp);
 #endif
