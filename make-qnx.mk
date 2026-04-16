@@ -56,6 +56,9 @@ ifeq ($(ZT_TRACE),1)
 	override DEFS+=-DZT_TRACE
 endif
 
+# Platform identifier (matches ZT_BUILD_PLATFORM values used in other makefiles)
+ZT_BUILD_PLATFORM=13
+
 # Architecture detection from compiler target triple
 CC_MACH=$(shell $(CC) -dumpmachine | cut -d '-' -f 1)
 ZT_ARCHITECTURE=999
