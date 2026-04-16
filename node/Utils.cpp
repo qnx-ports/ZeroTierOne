@@ -101,6 +101,14 @@ Utils::ARMCapabilities::ARMCapabilities() noexcept
 	this->sha1 = true;
 	this->sha2 = true;
 
+#elif defined(__QNXNTO__)
+
+	this->aes = true;
+	this->crc32 = true;
+	this->pmull = true;
+	this->sha1 = true;
+	this->sha2 = true;
+
 #else
 
 #ifdef HWCAP2_AES

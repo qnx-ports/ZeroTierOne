@@ -125,8 +125,20 @@ std::vector<std::string> OSUtils::listDirectory(const char* path, bool includeDi
 		if (readdir_r(d, &de, &dptr))
 			break;
 		if (dptr) {
-			if ((strcmp(dptr->d_name, ".")) && (strcmp(dptr->d_name, "..")) && ((dptr->d_type != DT_DIR) || (includeDirectories)))
-				r.push_back(std::string(dptr->d_name));
+			if ((strcmp(dptr->d_name, ".")) && (strcmp(dptr->d_name, ".."))) {
+				bool isDir = false;
+#if defined(_DIRENT_HAVE_D_TYPE) || defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__)
+				isDir = (dptr->d_type == DT_DIR);
+#else
+				struct stat st;
+				char tmp[4096];
+				ztsnprintf(tmp, sizeof(tmp), "%s/%s", path, dptr->d_name);
+				if (stat(tmp, &st) == 0)
+					isDir = S_ISDIR(st.st_mode);
+#endif
+				if ((!isDir) || (includeDirectories))
+					r.push_back(std::string(dptr->d_name));
+			}
 		}
 		else
 			break;
@@ -177,13 +189,25 @@ long OSUtils::cleanDirectory(const char* path, const int64_t olderThan)
 		if (readdir_r(d, &de, &dptr))
 			break;
 		if (dptr) {
-			if ((strcmp(dptr->d_name, ".")) && (strcmp(dptr->d_name, "..")) && (dptr->d_type == DT_REG)) {
-				ztsnprintf(tmp, sizeof(tmp), "%s/%s", path, dptr->d_name);
-				if (stat(tmp, &st) == 0) {
-					int64_t mt = (int64_t)(st.st_mtime);
-					if ((mt > 0) && ((mt * 1000) < olderThan)) {
-						if (unlink(tmp) == 0)
-							++cleaned;
+			if ((strcmp(dptr->d_name, ".")) && (strcmp(dptr->d_name, ".."))) {
+				bool isReg = false;
+#if defined(_DIRENT_HAVE_D_TYPE) || defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__)
+				isReg = (dptr->d_type == DT_REG);
+#else
+				struct stat st2;
+				char tmp2[4096];
+				ztsnprintf(tmp2, sizeof(tmp2), "%s/%s", path, dptr->d_name);
+				if (stat(tmp2, &st2) == 0)
+					isReg = S_ISREG(st2.st_mode);
+#endif
+				if (isReg) {
+					ztsnprintf(tmp, sizeof(tmp), "%s/%s", path, dptr->d_name);
+					if (stat(tmp, &st) == 0) {
+						int64_t mt = (int64_t)(st.st_mtime);
+						if ((mt > 0) && ((mt * 1000) < olderThan)) {
+							if (unlink(tmp) == 0)
+								++cleaned;
+						}
 					}
 				}
 			}

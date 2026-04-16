@@ -8,8 +8,6 @@ LIBS=-lsocket
 include objects.mk
 
 ONE_OBJS+=osdep/QNXEthernetTap.o
-ONE_OBJS+=osdep/ManagedRoute.o
-ONE_OBJS+=osdep/Http.o
 ONE_OBJS+=osdep/PortMapper.o
 ONE_OBJS+=ext/http-parser/http_parser.o
 
